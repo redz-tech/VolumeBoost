@@ -1,0 +1,2 @@
+/* Text of the macOS permission prompt for recording system audio */
+"NSAudioCaptureUsageDescription" = "Volume Boost routes system audio through its amplifier to make it louder.";

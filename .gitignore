@@ -1,0 +1,11 @@
+# Build output
+build/
+dist/
+
+# macOS
+.DS_Store
+
+# Xcode, if someone opens the sources there
+DerivedData/
+xcuserdata/
+.swiftpm/

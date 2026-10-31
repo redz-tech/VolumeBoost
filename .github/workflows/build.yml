@@ -1,0 +1,27 @@
+# Checks that the project builds on a clean Mac, for Apple silicon and Intel,
+# without a single compiler warning.
+name: Build
+
+on:
+  push:
+  pull_request:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build universal app
+        run: bash build.sh --package 2>&1 | tee build.log
+
+      - name: Fail on compiler warnings
+        run: |
+          if grep -n "warning:" build.log; then
+            echo "::error::The build produced compiler warnings"
+            exit 1
+          fi

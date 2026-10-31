@@ -1,0 +1,83 @@
+# Contributing to Volume Boost
+
+**English** · [Русский](CONTRIBUTING.ru.md)
+
+Thanks for helping! Here's how the project is put together and how to send a change.
+
+## Building
+
+```bash
+bash build.sh            # build, install to Applications and launch
+bash build.sh --package  # universal build (Apple silicon + Intel) into dist/
+```
+
+Only Apple's Command Line Tools are required (`xcode-select --install`); Xcode is optional. The build must finish with **zero warnings** — GitHub Actions checks this on every push and pull request.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `Sources/App.swift` | SwiftUI window: slider, presets, switch, help popover |
+| `Sources/AudioEngine.swift` | Audio: Core Audio tap, aggregate device, signal processing |
+| `Sources/Strings.swift` | Every interface string, in English and Russian |
+| `Resources/` | App icon and the localized permission prompt (`*.lproj/InfoPlist.strings`) |
+| `Info.plist` | App metadata |
+| `build.sh` | Build script, no Xcode needed |
+| `.github/` | Build check and issue template |
+
+## How the app works
+
+1. **Tap.** `CATapDescription(stereoGlobalTapButExcludeProcesses:)` creates a stereo tap of every process except Volume Boost itself, with `isPrivate = true` and `muteBehavior = .mutedWhenTapped`, so the original output is muted while the tap is being read.
+2. **Own process.** The app's audio object comes from `kAudioHardwarePropertyTranslatePIDToProcessObject`. Core Audio creates it only after the process has produced audio, so if needed the app first plays silence for a fraction of a second.
+3. **Aggregate device.** A private aggregate device with the current default output as its main sub-device and the tap as a sub-tap with drift compensation (`kAudioAggregateDeviceTapAutoStartKey = true`).
+4. **Processing.** An `AudioDeviceIOBlock` on its own dispatch queue calls `DSPState.render`:
+   - gain smoothing (about 30 ms);
+   - compressor when Even out loudness is on: threshold −30 dBFS, ratio 4:1, attack 5 ms, release 250 ms, makeup +12 dB;
+   - limiter: ceiling 0.89 (about −1 dBFS), instant attack, about 150 ms release, followed by a hard clamp to ±1.
+5. **Device changes.** A listener on `kAudioHardwarePropertyDefaultOutputDevice` rebuilds the chain on the new device 0.4 s after a change.
+6. **Quit.** `applicationWillTerminate` calls `AudioEngine.shutdown()`, which stops the IOProc and destroys the aggregate device and the tap.
+7. **Language.** `Bundle.preferredLocalizations(from: ["en", "ru"])` applies the same rule macOS uses for every app. `CFBundleLocalizations` in `Info.plist` and the `.lproj` folders make the system menus and the text of the permission prompt follow the same choice.
+
+## Principles
+
+- No networking code.
+- No permanent changes to the system.
+- On the audio thread: no memory allocation, no locks, no Objective-C calls.
+- Zero compiler warnings.
+- Every user-visible string goes into `Strings.swift`, in both languages.
+
+## Adding a language
+
+The interface currently uses `L10n.text(english, russian)`. To add a language:
+
+1. Extend `L10n` in `Sources/Strings.swift` to pick between more than two variants, and add the new translations.
+2. Add the language code to `CFBundleLocalizations` in `Info.plist`.
+3. Add `Resources/<code>.lproj/InfoPlist.strings` with the permission prompt text.
+
+## Manual test checklist
+
+- [ ] `bash build.sh` finishes with no warnings
+- [ ] First launch asks for system audio recording permission; after Allow and a relaunch the dot is green
+- [ ] Sound in a browser gets louder at 200–600%
+- [ ] Even out loudness noticeably lifts quiet speech
+- [ ] Plugging in and unplugging headphones moves the sound to the new device
+- [ ] Closing the window returns the sound to normal immediately
+- [ ] Force quitting (⌥⌘Esc) also returns the sound to normal
+- [ ] The interface is in Russian when Russian is above English in Language & Region, and in English otherwise
+
+## Releasing a new version
+
+1. Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Info.plist`.
+2. Add an entry to `CHANGELOG.md`.
+3. Run `bash build.sh --package`. It creates `dist/VolumeBoost-<version>.zip`.
+4. On GitHub, open Releases → Draft a new release, create the tag `v<version>`, attach the zip and publish.
+
+## Reporting bugs
+
+Open an issue using the template. Include your Mac model, macOS version, output device and the text from the bottom of the app window.
+
+## Pull requests
+
+- One change per pull request.
+- Say what you tested (see the checklist above).
+- By contributing, you agree that your changes are released under the MIT license.
