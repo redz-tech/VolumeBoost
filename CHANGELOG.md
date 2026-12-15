@@ -2,6 +2,22 @@
 
 All notable changes to Volume Boost are listed here. · Все заметные изменения Volume Boost описаны здесь.
 
+## 1.1 — 2026-12-15
+
+**English**
+
+- Signed with Developer ID and notarized by Apple: opens without warnings.
+- Updates itself from GitHub: a daily check, background download, installed when you quit (or right away from the
+  app menu). Only an update signed with the same Developer ID and notarized by Apple is installed. Can be turned
+  off in the app menu.
+
+**Русский**
+
+- Подписана Developer ID и нотаризована Apple: открывается без предупреждений.
+- Обновляется сама с GitHub: проверка раз в день, загрузка в фоне, установка при выходе (или сразу — из меню
+  программы). Ставится только обновление, подписанное тем же Developer ID и нотаризованное Apple. Выключается в
+  меню программы.
+
 ## 1.0 — 2026-10-31
 
 **English**

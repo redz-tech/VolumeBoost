@@ -19,6 +19,7 @@ Is a movie in your browser too quiet even at full volume? Volume Boost amplifies
 - **Peak limiter** — the signal never goes past digital full scale, so there's less distortion.
 - **Follows your output** — switches automatically when you plug in headphones or a speaker.
 - **Remembers your settings** between launches.
+- **Updates itself** from GitHub: a new version is downloaded in the background and installed when you quit. Turn it off in the Volume Boost menu → Check for Updates Automatically.
 - **English or Russian**, following your macOS language.
 - **Only works while it's open.** Installs nothing into the system.
 - **Free and open source** (MIT license).
@@ -73,7 +74,7 @@ If you denied it by accident: open **System Settings → Privacy & Security → 
 - **Speakers.** Signal peaks are no higher than those of an ordinary loud recording at full volume — the limiter makes sure of that. On Macs with Apple silicon, the speaker protection built into macOS works on top of it, and the app can't bypass it.
 - **Hearing.** The main real risk is headphones. Lower the boost before you put them on.
 - **System.** No drivers, no changes to your settings. Quit the app and everything is as it was.
-- **Privacy.** Sound is processed in memory only — never recorded or sent anywhere. The app contains no networking code.
+- **Privacy.** Sound is processed in memory only — never recorded or sent anywhere. The only network access is a daily update check on GitHub, which can be turned off.
 
 The full explanation, with sources, is in [SAFETY.md](SAFETY.md).
 

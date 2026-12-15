@@ -107,18 +107,31 @@ macOS only gives an app access to other apps' sound with this permission. Techni
 ### What Volume Boost does with the sound
 
 - Processes it in real time, a few milliseconds at a time, in memory.
-- Never saves it to disk and never sends it anywhere: the code contains no networking at all.
-- Stores only two settings: the boost level and whether Even out loudness is on. You can see them with `defaults read local.volumeboost.app`.
+- Never saves it to disk and never sends it anywhere: the only networking code is the update check, and it never touches sound.
+- Stores only its settings: the boost level, whether Even out loudness is on, and the update check (on or off, time of the last check). You can see them with `defaults read local.volumeboost.app`.
+
+### Updates
+
+The app's only network traffic is the update check.
+
+- Once a day, and when you choose **Check for Updates…**, it asks GitHub which version is the latest
+  (`api.github.com/repos/redz-tech/VolumeBoost/releases/latest`). The request carries only the app's name and version.
+  Like any website, GitHub sees your IP address.
+- A newer version is downloaded from github.com and installed only if macOS confirms that it is signed with the
+  same Developer ID as Volume Boost, notarized by Apple, has the same bundle identifier and a higher version. A copy you
+  built yourself with `build.sh` is never replaced: it only offers the download page.
+- The update is installed when you choose **Install Version … and Relaunch** (in the Volume Boost menu or at the bottom of the window), or when you quit Volume Boost.
+- To turn the checks off, uncheck **Check for Updates Automatically**.
 
 ### Check it yourself
 
-The code is open and small — three files in `Sources/`. To make sure there's no networking code, search for it:
+The code is open and small — four files in `Sources/`. To see all networking code, search for it:
 
 ```bash
 grep -rnE "URLSession|Network|NWConnection|socket|http" Sources/
 ```
 
-The search finds nothing. The only link in the code opens System Settings. And if you build the app yourself with `build.sh`, you know you're running exactly this code.
+The search finds only `Sources/Updater.swift`, the update check, and the link that opens System Settings. And if you build the app yourself with `build.sh`, you know you're running exactly this code.
 
 ## 5. Disclaimer
 

@@ -7,8 +7,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Closing the window quits the app, and the sound goes back to normal
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Task { @MainActor in Updater.shared.start() }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         engine?.shutdown()
+        // A downloaded update replaces the app now; the next launch is the new version
+        MainActor.assumeIsolated { Updater.shared.installOnQuit() }
     }
 }
 
@@ -26,11 +32,26 @@ struct VolumeBoostApp: App {
                 }
         }
         .windowResizability(.contentSize)
+        .commands {
+            CommandGroup(after: .appInfo) { UpdateMenu() }
+        }
+    }
+}
+
+/// “Check for Updates…” and the automatic-check switch in the app menu.
+struct UpdateMenu: View {
+    @ObservedObject private var updater = Updater.shared
+
+    var body: some View {
+        Button(updater.menuTitle) { updater.menuAction() }
+            .disabled(updater.state == .checking)
+        Toggle(Updater.automaticTitle, isOn: $updater.checksAutomatically)
     }
 }
 
 struct ContentView: View {
     @ObservedObject var engine: AudioEngine
+    @ObservedObject private var updater = Updater.shared
     @State private var showHelp = false
     private let presets: [Double] = [100, 200, 300, 400]
 
@@ -94,6 +115,17 @@ struct ContentView: View {
             Text(Strings.closeHint)
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
+
+            if updater.hasUpdate {
+                HStack(spacing: 6) {
+                    if let note = updater.quitNote {
+                        Text(note).foregroundStyle(.secondary)
+                    }
+                    Button(updater.menuTitle) { updater.menuAction() }
+                        .buttonStyle(.link)
+                }
+                .font(.caption2)
+            }
         }
         .padding(20)
         .frame(width: 330)

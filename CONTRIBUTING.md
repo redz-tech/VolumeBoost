@@ -24,6 +24,7 @@ Only Apple's Command Line Tools are required (`xcode-select --install`); Xcode i
 |---|---|
 | `Sources/App.swift` | SwiftUI window: slider, presets, switch, help popover |
 | `Sources/AudioEngine.swift` | Audio: Core Audio tap, aggregate device, signal processing |
+| `Sources/Updater.swift` | Update check, download, signature check and install (shared by the family) |
 | `Sources/Strings.swift` | Every interface string, in English and Russian |
 | `Resources/` | App icon and the localized permission prompt (`*.lproj/InfoPlist.strings`) |
 | `Info.plist` | App metadata |
@@ -44,9 +45,17 @@ Only Apple's Command Line Tools are required (`xcode-select --install`); Xcode i
 6. **Quit.** `applicationWillTerminate` calls `AudioEngine.shutdown()`, which stops the IOProc and destroys the aggregate device and the tap.
 7. **Language.** `Bundle.preferredLocalizations(from: ["en", "ru"])` applies the same rule macOS uses for every app. `CFBundleLocalizations` in `Info.plist` and the `.lproj` folders make the system menus and the text of the permission prompt follow the same choice.
 
+Updates (`Sources/Updater.swift`, the same file in every app of the family): once a day the app reads
+`api.github.com/repos/<UpdateRepository>/releases/latest` (`UpdateRepository` is in `Info.plist`), takes the asset
+`<CFBundleExecutable>-<version>.zip`, unpacks it with `ditto` into `~/Library/Caches/<bundle id>/Update`, and checks
+it with `SecStaticCodeCheckValidity` against the requirement "Developer ID, the running app's team, the same
+identifier, notarized" plus a higher `CFBundleShortVersionString`. `FileManager.replaceItemAt` puts it in place on
+request (then a shell waits for the process to end and `open`s the app) or when the app quits. A copy that is not
+signed with Developer ID (a local build) only points to the release page.
+
 ## Principles
 
-- No networking code.
+- No networking beyond the update check in `Updater.swift`.
 - No permanent changes to the system.
 - On the audio thread: no memory allocation, no locks, no Objective-C calls.
 - Zero compiler warnings.
@@ -70,6 +79,7 @@ The interface currently uses `L10n.text(english, russian)`. To add a language:
 - [ ] Closing the window returns the sound to normal immediately
 - [ ] Force quitting (⌥⌘Esc) also returns the sound to normal
 - [ ] The interface is in Russian when Russian is above English in Language & Region, and in English otherwise
+- [ ] A notarized build of an older version finds the newer release, installs it and relaunches; a local build only offers the download page
 
 ## Releasing a new version
 
@@ -81,6 +91,10 @@ The interface currently uses `L10n.text(english, russian)`. To add a language:
    (`NOTARY_PROFILE` picks another name). `VolumeBoost.entitlements` lets the hardened runtime pass audio from
    the system audio tap.
 4. On GitHub, open Releases → Draft a new release, create the tag `v<version>`, attach the zip and publish.
+   The tag must be `v<version>` and the asset `<CFBundleExecutable>-<version>.zip`: that is what the built-in
+   updater looks for. Write the notes with an `**English**` and a `**Русский**` part: the update dialog shows the
+   part in the interface language. Every installed copy picks the release up within a day, so publish only a
+   tested build.
 
 ## Reporting bugs
 
