@@ -108,10 +108,14 @@ find "$APP" -name .DS_Store -delete
 # Some attributes (e.g. com.apple.provenance) are protected and can't be
 # removed; that's fine — codesign only objects to Finder info and resource forks
 xattr -cr "$APP" 2>/dev/null || true
-# macOS ties the Accessibility permission to the app's signature. An ad-hoc
-# signature changes with every build, so the permission would have to be
-# granted again after each rebuild. A local "Apple Development" certificate,
-# if there is one, keeps the signature stable. SIGN_IDENTITY overrides it.
+# macOS ties privacy permissions to the app's signature. An ad-hoc signature
+# changes with every build, so permissions would have to be granted again
+# after each rebuild. A certificate keeps the signature stable: "Developer ID
+# Application" first, the one releases are signed with, so a local build and
+# a release share their permissions; else "Apple Development". SIGN_IDENTITY
+# overrides the choice.
+SIGN_IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
+  | awk '/"Developer ID Application/ { print $2; exit }')}"
 SIGN_IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
   | awk '/"Apple Development/ { print $2; exit }')}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"

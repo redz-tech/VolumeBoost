@@ -12,8 +12,10 @@ bash build.sh --package  # universal build (Apple silicon + Intel) into dist/
 bash build.sh --release  # the same, signed with Developer ID and notarized by Apple
 ```
 
-`build.sh` signs a local build with the "Apple Development" certificate if the keychain has one: the signature
-stays the same from build to build, so the system audio recording permission is kept. Without it the signature
+`build.sh` signs a local build with the "Developer ID Application" certificate if the keychain has one (the same as
+releases, so a local build and a release share the system audio recording permission; the updater then treats the
+build as its own and replaces it with a newer release), otherwise with "Apple Development". Either way the
+signature stays the same from build to build, so the permission is kept. Without it the signature
 is ad-hoc. `SIGN_IDENTITY` picks another certificate.
 
 Only Apple's Command Line Tools are required (`xcode-select --install`); Xcode is optional. The build must finish with **zero warnings** — GitHub Actions checks this on every push and pull request.
