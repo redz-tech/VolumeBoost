@@ -9,7 +9,12 @@ Thanks for helping! Here's how the project is put together and how to send a cha
 ```bash
 bash build.sh            # build, install to Applications and launch
 bash build.sh --package  # universal build (Apple silicon + Intel) into dist/
+bash build.sh --release  # the same, signed with Developer ID and notarized by Apple
 ```
+
+`build.sh` signs a local build with the "Apple Development" certificate if the keychain has one: the signature
+stays the same from build to build, so the system audio recording permission is kept. Without it the signature
+is ad-hoc. `SIGN_IDENTITY` picks another certificate.
 
 Only Apple's Command Line Tools are required (`xcode-select --install`); Xcode is optional. The build must finish with **zero warnings** — GitHub Actions checks this on every push and pull request.
 
@@ -23,6 +28,7 @@ Only Apple's Command Line Tools are required (`xcode-select --install`); Xcode i
 | `Resources/` | App icon and the localized permission prompt (`*.lproj/InfoPlist.strings`) |
 | `Info.plist` | App metadata |
 | `build.sh` | Build script, no Xcode needed |
+| `VolumeBoost.entitlements` | Entitlement for the notarized build: audio input under the hardened runtime |
 | `.github/` | Build check and issue template |
 
 ## How the app works
@@ -69,7 +75,11 @@ The interface currently uses `L10n.text(english, russian)`. To add a language:
 
 1. Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Info.plist`.
 2. Add an entry to `CHANGELOG.md`.
-3. Run `bash build.sh --package`. It creates `dist/VolumeBoost-<version>.zip`.
+3. Run `bash build.sh --release`. It creates `dist/VolumeBoost-<version>.zip`, signed with Developer ID and notarized.
+   It needs the "Developer ID Application" certificate in the keychain and a notarization login saved once:
+   `xcrun notarytool store-credentials redz-tech-notary --apple-id <Apple ID> --team-id <Team ID>`
+   (`NOTARY_PROFILE` picks another name). `VolumeBoost.entitlements` lets the hardened runtime pass audio from
+   the system audio tap.
 4. On GitHub, open Releases → Draft a new release, create the tag `v<version>`, attach the zip and publish.
 
 ## Reporting bugs

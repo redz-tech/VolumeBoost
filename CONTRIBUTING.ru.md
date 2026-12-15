@@ -9,7 +9,12 @@
 ```bash
 bash build.sh            # собрать, установить в «Программы» и запустить
 bash build.sh --package  # универсальная сборка (Apple Silicon + Intel) в dist/
+bash build.sh --release  # то же, с подписью Developer ID и нотаризацией Apple
 ```
+
+`build.sh` подписывает локальную сборку сертификатом «Apple Development», если он есть в связке ключей:
+подпись не меняется от сборки к сборке, и разрешение на запись системного звука сохраняется. Без сертификата
+подпись ad-hoc. Другой сертификат можно задать переменной `SIGN_IDENTITY`.
 
 Нужны только Command Line Tools от Apple (`xcode-select --install`), Xcode не обязателен. Сборка должна проходить **без единого предупреждения** — это проверяет GitHub Actions при каждом push и pull request.
 
@@ -23,6 +28,7 @@ bash build.sh --package  # универсальная сборка (Apple Silico
 | `Resources/` | Значок и переведённый текст запроса разрешения (`*.lproj/InfoPlist.strings`) |
 | `Info.plist` | Описание приложения |
 | `build.sh` | Скрипт сборки без Xcode |
+| `VolumeBoost.entitlements` | Разрешение для нотаризованной сборки: ввод звука при усиленной защите |
 | `.github/` | Проверка сборки и шаблон issue |
 
 ## Как устроено приложение
@@ -69,7 +75,11 @@ bash build.sh --package  # универсальная сборка (Apple Silico
 
 1. Увеличьте `CFBundleShortVersionString` и `CFBundleVersion` в `Info.plist`.
 2. Добавьте запись в `CHANGELOG.md`.
-3. Выполните `bash build.sh --package`. Появится `dist/VolumeBoost-<версия>.zip`.
+3. Выполните `bash build.sh --release`. Появится `dist/VolumeBoost-<версия>.zip`, подписанный Developer ID и нотаризованный.
+   Нужны сертификат «Developer ID Application» в связке ключей и один раз сохранённый вход для нотаризации:
+   `xcrun notarytool store-credentials redz-tech-notary --apple-id <Apple ID> --team-id <Team ID>`
+   (другое имя можно задать переменной `NOTARY_PROFILE`). `VolumeBoost.entitlements` разрешает усиленной
+   защите (hardened runtime) пропускать звук от системного перехвата.
 4. На GitHub откройте Releases → Draft a new release, создайте тег `v<версия>`, приложите zip и опубликуйте.
 
 ## Сообщить об ошибке

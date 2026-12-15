@@ -34,16 +34,9 @@ Is a movie in your browser too quiet even at full volume? Volume Boost amplifies
 
 1. Download `VolumeBoost-<version>.zip` from [Releases](../../releases/latest).
 2. Unzip it and drag **Volume Boost** into your Applications folder.
-3. Open the app. macOS will warn that it can't verify the developer, because the app isn't signed with a paid Apple developer certificate. Close the warning (don't click Move to Trash).
-4. Open **System Settings → Privacy & Security**, scroll down to the Security section and click **Open Anyway**. The button appears for about an hour after you try to open the app. Enter your Mac login password.
+3. Open the app.
 
-You only need to do this once. If you're comfortable with Terminal, you can run this instead of steps 3–4:
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/Volume Boost.app"
-```
-
-Prefer not to override macOS security? Build the app yourself (option 2). There's no warning then, and you know you're running exactly this code.
+The app is signed with an Apple Developer ID certificate and notarized by Apple, so macOS opens it without warnings.
 
 ### Option 2. Build from source
 
